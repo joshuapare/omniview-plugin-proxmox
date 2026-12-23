@@ -48,6 +48,13 @@ jobs:
             echo "::error::'$RAW' is not a semantic version"
             exit 1
           fi
+          notes="docs/releases/$version.md"
+          # Count only what the marketplace counts: no BOM, comments or headings.
+          if [ ! -f "$notes" ] || ! LC_ALL=C sed -e '1s/^\xEF\xBB\xBF//' -e 's/<!--.*-->//g' -e '/<!--/,/-->/d' "$notes" |
+            LC_ALL=C.UTF-8 grep -vE '^ {0,3}#{1,6}([[:space:]]|$)' | LC_ALL=C.UTF-8 grep -q '[[:alnum:]]'; then
+            echo "::error::Write release notes in $notes: it is missing or has no text beyond headings"
+            exit 1
+          fi
           # Fail before the build if the marketplace cannot be reached from this runner.
           curl -fsS --retry 3 --max-time 15 "${OMNIVIEW_API_URL%/}/v1/health" > /dev/null
           echo "value=$version" >> "$GITHUB_OUTPUT"
@@ -99,8 +106,8 @@ jobs:
 
       - name: Publish to marketplace
         if: ${{ !inputs.dry-run }}
-        # v1.1.0: the floating v1 tag predates min-ide-version and ignores it.
-        uses: omniviewdev/publish-plugin-action@46937e6bdf076c997b76fb01fc7770c7074d9d9c # v1.3.0
+        # Pinned: the floating v1 tag has no changelog-file input.
+        uses: omniviewdev/publish-plugin-action@bd520291372f64151dae3486d03c719dcb645a21 # v1.4.0
         with:
           api-key: ${{ secrets.OMNIVIEW_API_KEY }}
           api-url: ${{ vars.OMNIVIEW_API_URL }}
@@ -108,6 +115,7 @@ jobs:
           plugin-id: proxmox
           version: ${{ steps.version.outputs.value }}
           min-ide-version: "0.36.0"
+          changelog-file: docs/releases/${{ steps.version.outputs.value }}.md
           artifact-path: dist/
           architectures: ${{ steps.version.outputs.platforms }}
 

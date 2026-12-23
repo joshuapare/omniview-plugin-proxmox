@@ -314,6 +314,11 @@ cross-compiles every platform, publishes `X.Y.Z` to the marketplace at the `OMNI
 repository variable as `mononen/proxmox`, and creates a GitHub release with the archives. The tag
 overrides the `version` in `plugin.yaml`.
 
+Every release, prereleases included, needs release notes in `docs/releases/<version>.md`, committed
+before tagging. The workflow fails before the build if the file is missing or has only headings or
+comments, including on a dry run.
+Feature-channel builds do not need it.
+
 The next release is `v0.4.0`. It requires Omniview 0.36.0 or later and Go 1.27
 to build. It uses SDK 0.20.0's resource wire version 3 and runtime/Vite 0.36.0;
 Proxmox 0.3.2 and 0.3.3 use resource wire version 2 and cannot run on the new host.
